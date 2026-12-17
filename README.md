@@ -64,3 +64,9 @@ GitHub Pages 只能託管靜態檔案，**沒有伺服器與資料庫**。因此
 | 綠島 | https://www.manify.nl/travel/taiwan-biedt-het-beste-van-zuidoost-azie/ |
 
 正式商業使用前，請再確認各圖片的授權條款，或改用自有/授權照片。景點費用、評分與擁擠度為規劃估計值，出發前請查官方資訊（尤其太魯閣等山區步道開放狀況）。
+
+## 第二版 Formosa GO v2
+
+另有第二版網站與第一版並存於同一 repo 的 `v2/` 目錄：https://shaofengjiang86-byte.github.io/taiwan-travel-planner/v2/
+
+第二版新增收藏清單、景點比較、旅伴預算試算、智慧推薦行程與地區占比圖，詳見 `v2/README.md`。

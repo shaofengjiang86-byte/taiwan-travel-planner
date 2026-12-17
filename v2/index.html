@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Formosa GO 福爾摩沙GO v2｜台灣特色景點行銷與智慧行程規劃</title>
+<meta name="description" content="Formosa GO 第二版：真實照片景點、儀表板交叉分析、收藏與景點比較、預算試算、智慧推薦行程，規劃好的行程直接在網路上顯示並可分享。">
+<meta property="og:title" content="Formosa GO 福爾摩沙GO｜台灣旅遊行程規劃 v2">
+<meta property="og:description" content="18 個台灣特色景點真實照片、交叉資料分析儀表板、收藏比較、預算試算與可分享行程連結。">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://www.taiwantourism.org/th/wp-content/uploads/2021/01/Sun-Moon-Lake-National-Scenic-Area-Xiangshang-Visitor-Center-5.jpeg">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%A7%AD%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="#top" aria-label="Formosa GO 首頁">🧭 Formosa GO <span>福爾摩沙GO · v2</span></a>
+  <nav aria-label="主選單">
+    <a href="#routes">熱門路線</a><a href="#dashboard">景點儀表板</a><a href="#compare">景點比較</a><a href="#planner">行程規劃</a>
+    <a href="../" class="v1link">← 回到第一版</a>
+  </nav>
+  <div class="authbar" id="authBar"></div>
+</header>
+
+<main id="homeView">
+  <section class="hero" id="top">
+    <img class="hero-img" src="https://www.taiwantourism.org/th/wp-content/uploads/2021/01/Sun-Moon-Lake-National-Scenic-Area-Xiangshang-Visitor-Center-5.jpeg" alt="日月潭向山遊客中心與湖景真實照片">
+    <div class="hero-copy">
+      <p class="eyebrow">FORMOSA GO · 第二版全新升級</p>
+      <h1>收藏、比較、試算預算<br>一鍵排出你的台灣之旅</h1>
+      <p>18 個特色景點真實照片與資料儀表板交叉分析；新增收藏清單、景點比較、旅伴人數預算試算與智慧推薦，規劃好的行程直接顯示在網頁上，複製連結就能分享。</p>
+      <div class="hero-cta"><a class="btn primary" href="#dashboard">開始探索景點</a><a class="btn ghost" href="#planner">智慧規劃行程</a></div>
+      <ul class="selling"><li>❤️ 收藏清單</li><li>⚖️ 景點比較</li><li>🧮 預算試算</li><li>✨ 智慧推薦</li><li>🔗 分享連結即時顯示</li></ul>
+    </div>
+  </section>
+
+  <section class="section" id="routes" aria-labelledby="routesTitle">
+    <h2 id="routesTitle">🔥 熱門路線推薦</h2>
+    <p class="sub">一鍵套用到行程規劃器，再依你的步調增刪景點。</p>
+    <div class="route-grid" id="routeGrid"></div>
+  </section>
+
+  <section class="section" id="dashboard" aria-labelledby="dashTitle">
+    <h2 id="dashTitle">📊 景點資料儀表板</h2>
+    <p class="sub">調整任一篩選器，KPI、圖表、熱力矩陣、散佈圖、表格與景點卡片會同步更新，進行交叉資料分析。</p>
+    <form class="filters" id="filterForm" aria-label="景點篩選器">
+      <label>搜尋<input type="search" id="fSearch" placeholder="景點、縣市、標籤…" aria-label="搜尋景點"></label>
+      <label>地區<select id="fRegion" aria-label="地區"><option value="">全部地區</option></select></label>
+      <label>類別<select id="fCategory" aria-label="類別"><option value="">全部類別</option></select></label>
+      <label>適合季節<select id="fSeason" aria-label="季節"><option value="">全部季節</option><option>春</option><option>夏</option><option>秋</option><option>冬</option><option>四季</option></select></label>
+      <label>預算等級<select id="fBudget" aria-label="預算"><option value="">全部預算</option><option value="1">$ 平價</option><option value="2">$$ 中等</option><option value="3">$$$ 較高</option></select></label>
+      <label>停留時間<select id="fHours" aria-label="停留時間"><option value="">不限</option><option value="2">≤ 2 小時</option><option value="4">≤ 4 小時</option><option value="6">≤ 6 小時</option></select></label>
+      <label>排序<select id="fSort" aria-label="排序"><option value="rating">評分高→低</option><option value="costAsc">費用低→高</option><option value="costDesc">費用高→低</option><option value="hours">停留短→長</option><option value="popularity">人氣高→低</option><option value="value">CP 值高→低</option></select></label>
+      <label class="check"><input type="checkbox" id="fFav"> 只看收藏 ❤️</label>
+      <button type="button" class="btn" id="resetFilters">重置</button>
+    </form>
+
+    <div class="kpis" id="kpiRow" aria-live="polite"></div>
+
+    <div class="chart-grid">
+      <article class="panel"><h3>各地區景點數</h3><div id="regionChart" class="bars"></div></article>
+      <article class="panel"><h3>地區占比</h3><div id="donutChart" class="donut-wrap"></div></article>
+      <article class="panel"><h3>各類別景點數</h3><div id="categoryChart" class="bars"></div></article>
+      <article class="panel wide"><h3>地區 × 類別熱力矩陣</h3><div id="heatmap" class="heatmap-wrap"></div></article>
+      <article class="panel wide"><h3>評分 vs 估計費用（散佈圖）</h3><div id="scatter"></div><p class="hint">左上＝高評分相對平價（高 CP 值）；右上＝高評分高費用。滑鼠停留可看景點名稱。</p></article>
+    </div>
+
+    <article class="panel"><h3>景點排序表</h3><div class="table-wrap"><table id="spotTable" aria-label="景點資料表"></table></div></article>
+    <h3 class="cards-title">景點卡片 <span id="cardCount"></span></h3>
+    <div class="cards" id="spotCards"></div>
+    <p class="empty" id="noResult" hidden>沒有符合條件的景點，請放寬篩選條件。</p>
+  </section>
+
+  <section class="section" id="compare" aria-labelledby="compareTitle">
+    <h2 id="compareTitle">⚖️ 景點比較</h2>
+    <p class="sub">在景點卡片按「比較」加入（最多 3 個），並排比較評分、費用、停留時間、人氣與擁擠度。</p>
+    <article class="panel" id="comparePanel">
+      <div id="compareBody"><p class="hint">尚未加入比較景點。</p></div>
+      <button class="btn" id="clearCompare" type="button">清空比較</button>
+    </article>
+  </section>
+
+  <section class="section planner" id="planner" aria-labelledby="plannerTitle">
+    <h2 id="plannerTitle">🗓️ 行程規劃器</h2>
+    <p class="sub">在上方卡片按「加入行程」，或用智慧推薦依天數、偏好地區與預算上限一鍵產生。規劃好的行程直接顯示在下方時間軸，也能產生分享網址。</p>
+    <div class="share-banner" id="shareBanner" hidden>🔗 你正在查看一條分享連結中的行程，已自動載入下方時間軸。你可以修改後再產生自己的分享連結。</div>
+    <div class="planner-controls">
+      <label>行程名稱<input id="tripTitle" value="我的台灣之旅" aria-label="行程名稱"></label>
+      <label>天數<select id="tripDays" aria-label="行程天數"><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option><option>6</option><option>7</option></select></label>
+      <label>加入到<select id="targetDay" aria-label="加入到第幾天"></select></label>
+      <label>旅伴人數<input id="travelers" type="number" min="1" max="30" value="2" aria-label="旅伴人數"></label>
+      <label>每人預算上限（NT$）<input id="budgetCap" type="number" min="0" step="500" value="8000" aria-label="每人預算上限"></label>
+      <label>智慧推薦偏好地區<select id="autoRegion" aria-label="智慧推薦偏好地區"><option value="">不限地區</option></select></label>
+      <button class="btn accent" id="autoTrip" type="button">✨ 智慧推薦行程</button>
+      <button class="btn" id="clearTrip" type="button">清空行程</button>
+      <button class="btn primary" id="saveTrip" type="button">💾 儲存行程</button>
+      <button class="btn accent" id="shareTrip" type="button">🔗 複製分享連結</button>
+    </div>
+    <div class="kpis" id="tripKpis"></div>
+    <p class="budget-warn" id="budgetWarn" hidden></p>
+    <div class="chart-grid"><article class="panel wide"><h3>行程地區分布</h3><div id="tripRegionChart" class="bars"></div></article></div>
+    <div class="timeline" id="timeline" aria-live="polite"></div>
+    <article class="panel" id="myTripsPanel" hidden><h3>👤 我的已儲存行程</h3><div id="myTrips"></div></article>
+  </section>
+</main>
+
+<section id="adminView" class="section admin" hidden aria-labelledby="adminTitle">
+  <div class="admin-head">
+    <div><h2 id="adminTitle">🛠️ 後台管理儀表板</h2><p class="sub">示範後台：資料保存在此瀏覽器 localStorage（含種子示範資料），非正式多人伺服器後台。</p></div>
+    <div><button class="btn" id="backHome" type="button">← 回到前台</button> <button class="btn danger" id="adminLogout" type="button">登出</button></div>
+  </div>
+  <div class="kpis" id="adminKpis"></div>
+  <div class="chart-grid">
+    <article class="panel"><h3>用戶成長（依註冊月份）</h3><div id="growthChart" class="bars"></div></article>
+    <article class="panel"><h3>用戶偏好地區</h3><div id="userRegionChart" class="bars"></div></article>
+    <article class="panel"><h3>收藏熱門景點</h3><div id="favChart" class="bars"></div></article>
+    <article class="panel wide"><h3>行程景點類別熱度</h3><div id="tripCategoryChart" class="bars"></div></article>
+  </div>
+  <article class="panel">
+    <h3>用戶資料管理</h3>
+    <form class="filters" id="adminFilterForm" aria-label="用戶篩選">
+      <label>搜尋用戶<input type="search" id="aSearch" placeholder="姓名或帳號"></label>
+      <label>角色<select id="aRole"><option value="">全部角色</option><option value="admin">管理員</option><option value="user">一般用戶</option></select></label>
+      <label>狀態<select id="aStatus"><option value="">全部狀態</option><option value="active">啟用</option><option value="disabled">停用</option></select></label>
+    </form>
+    <div class="table-wrap"><table id="userTable" aria-label="用戶資料表"></table></div>
+  </article>
+  <article class="panel" id="userTripPanel" hidden><h3 id="userTripTitle">用戶行程</h3><div id="userTripDetail"></div></article>
+  <article class="panel"><h3>活動紀錄</h3><ul class="activity" id="activityList"></ul></article>
+</section>
+
+<div class="modal" id="authModal" hidden role="dialog" aria-modal="true" aria-labelledby="authTitle">
+  <div class="modal-card">
+    <button class="close" id="closeAuth" aria-label="關閉">×</button>
+    <h2 id="authTitle">會員登入</h2>
+    <div class="tabs"><button id="tabLogin" class="tab active" type="button">登入</button><button id="tabRegister" class="tab" type="button">註冊</button></div>
+    <form id="authForm">
+      <label id="nameField" hidden>姓名<input id="authName" autocomplete="name" placeholder="例如：小明"></label>
+      <label>帳號（Email 或帳號名）<input id="authAccount" required autocomplete="username" placeholder="admin 或 you@example.com"></label>
+      <label>密碼<input id="authPassword" type="password" required autocomplete="current-password" placeholder="請輸入密碼"></label>
+      <p class="hint">示範管理員：<strong>admin / admin123</strong>（登入後可進入後台）。此為 GitHub Pages 靜態站前端示範，帳密與資料只存在你的瀏覽器 localStorage，請勿使用真實密碼；正式營運請接 Supabase / Firebase 等後端。</p>
+      <p class="error" id="authError" role="alert"></p>
+      <button class="btn primary full" type="submit" id="authSubmit">登入</button>
+    </form>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+<footer>
+  <p>Formosa GO 福爾摩沙GO v2 — 台灣特色景點網路行銷與智慧行程規劃示範網站。景點費用、評分與擁擠度為規劃估計，出發前請查官方資訊。</p>
+  <details><summary>圖片來源（真實照片，遠端引用）</summary><ul id="sourceList"></ul></details>
+</footer>
+<script src="app.js"></script>
+</body>
+</html>
