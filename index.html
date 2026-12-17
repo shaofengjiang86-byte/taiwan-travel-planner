@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>島嶼漫遊 Taiwan Trip Planner｜台灣特色景點與行程規劃儀表板</title>
+<meta name="description" content="用資料儀表板交叉分析台灣北中南東與離島特色景點，依地區、類別、季節、預算篩選，規劃 1–5 天台灣旅遊行程並產生可分享連結。">
+<meta property="og:title" content="島嶼漫遊｜台灣特色景點行程規劃">
+<meta property="og:description" content="真實景點照片、交叉資料分析儀表板、1–5 天行程規劃器與可分享行程連結。">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://framerusercontent.com/images/PpCQJexHSz1zL6oxsSCP76TOMvA.png?scale-down-to=512&width=1920&height=1100">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8F%9D%EF%B8%8F%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="#top" aria-label="島嶼漫遊首頁">🏝️ 島嶼漫遊 <span>Taiwan Trip Planner</span></a>
+  <nav aria-label="主選單">
+    <a href="#routes">熱門路線</a><a href="#dashboard">景點儀表板</a><a href="#planner">行程規劃</a>
+  </nav>
+  <div class="authbar" id="authBar"></div>
+</header>
+
+<main id="homeView">
+  <section class="hero" id="top">
+    <img class="hero-img" src="https://framerusercontent.com/images/PpCQJexHSz1zL6oxsSCP76TOMvA.png?scale-down-to=512&width=1920&height=1100" alt="台北101與台北市景真實照片">
+    <div class="hero-copy">
+      <p class="eyebrow">TAIWAN · 北中南東 × 離島</p>
+      <h1>用數據，排一趟<br>最適合你的台灣之旅</h1>
+      <p>18 個特色景點真實照片、評分、費用、季節與擁擠度交叉分析；點選景點加入 1–5 天行程，產生連結就能分享給旅伴直接在網頁查看。</p>
+      <div class="hero-cta"><a class="btn primary" href="#dashboard">開始探索景點</a><a class="btn ghost" href="#planner">直接規劃行程</a></div>
+      <ul class="selling"><li>📊 儀表板交叉篩選</li><li>🗓️ 每日時間軸</li><li>🔗 分享連結即時顯示</li><li>👤 會員儲存行程</li></ul>
+    </div>
+  </section>
+
+  <section class="section" id="routes" aria-labelledby="routesTitle">
+    <h2 id="routesTitle">🔥 熱門路線推薦</h2>
+    <p class="sub">一鍵套用到行程規劃器，再依你的步調增刪景點。</p>
+    <div class="route-grid" id="routeGrid"></div>
+  </section>
+
+  <section class="section" id="dashboard" aria-labelledby="dashTitle">
+    <h2 id="dashTitle">📊 景點資料儀表板</h2>
+    <p class="sub">調整任一篩選器，下方 KPI、圖表、熱力矩陣、散佈圖、表格與景點卡片會同步更新。</p>
+    <form class="filters" id="filterForm" aria-label="景點篩選器">
+      <label>搜尋<input type="search" id="fSearch" placeholder="景點、縣市、標籤…" aria-label="搜尋景點"></label>
+      <label>地區<select id="fRegion" aria-label="地區"><option value="">全部地區</option></select></label>
+      <label>類別<select id="fCategory" aria-label="類別"><option value="">全部類別</option></select></label>
+      <label>適合季節<select id="fSeason" aria-label="季節"><option value="">全部季節</option><option>春</option><option>夏</option><option>秋</option><option>冬</option><option>四季</option></select></label>
+      <label>預算等級<select id="fBudget" aria-label="預算"><option value="">全部預算</option><option value="1">$ 平價</option><option value="2">$$ 中等</option><option value="3">$$$ 較高</option></select></label>
+      <label>停留時間<select id="fHours" aria-label="停留時間"><option value="">不限</option><option value="2">≤ 2 小時</option><option value="4">≤ 4 小時</option><option value="6">≤ 6 小時</option></select></label>
+      <label>排序<select id="fSort" aria-label="排序"><option value="rating">評分高→低</option><option value="costAsc">費用低→高</option><option value="costDesc">費用高→低</option><option value="hours">停留短→長</option><option value="popularity">人氣高→低</option></select></label>
+      <button type="button" class="btn" id="resetFilters">重置</button>
+    </form>
+
+    <div class="kpis" id="kpiRow" aria-live="polite"></div>
+
+    <div class="chart-grid">
+      <article class="panel"><h3>各地區景點數</h3><div id="regionChart" class="bars"></div></article>
+      <article class="panel"><h3>各類別景點數</h3><div id="categoryChart" class="bars"></div></article>
+      <article class="panel wide"><h3>地區 × 類別熱力矩陣</h3><div id="heatmap" class="heatmap-wrap"></div></article>
+      <article class="panel wide"><h3>評分 vs 估計費用（散佈圖）</h3><div id="scatter"></div><p class="hint">右上＝高評分高費用；左上＝高評分相對平價。滑鼠停留可看景點名稱。</p></article>
+    </div>
+
+    <article class="panel"><h3>景點排序表</h3><div class="table-wrap"><table id="spotTable" aria-label="景點資料表"></table></div></article>
+    <h3 class="cards-title">景點卡片 <span id="cardCount"></span></h3>
+    <div class="cards" id="spotCards"></div>
+    <p class="empty" id="noResult" hidden>沒有符合條件的景點，請放寬篩選條件。</p>
+  </section>
+
+  <section class="section planner" id="planner" aria-labelledby="plannerTitle">
+    <h2 id="plannerTitle">🗓️ 行程規劃器</h2>
+    <p class="sub">在上方卡片按「加入行程」，景點會排進你選擇的那一天。規劃好的行程直接顯示在下方時間軸，也能產生分享網址。</p>
+    <div class="share-banner" id="shareBanner" hidden>🔗 你正在查看一條分享連結中的行程，已自動載入下方時間軸。你可以修改後再產生自己的分享連結。</div>
+    <div class="planner-controls">
+      <label>行程名稱<input id="tripTitle" value="我的台灣之旅" aria-label="行程名稱"></label>
+      <label>天數<select id="tripDays" aria-label="行程天數"><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option></select></label>
+      <label>加入到<select id="targetDay" aria-label="加入到第幾天"></select></label>
+      <button class="btn" id="clearTrip" type="button">清空行程</button>
+      <button class="btn primary" id="saveTrip" type="button">💾 儲存行程</button>
+      <button class="btn accent" id="shareTrip" type="button">🔗 複製分享連結</button>
+    </div>
+    <div class="kpis" id="tripKpis"></div>
+    <div class="chart-grid"><article class="panel wide"><h3>行程地區分布</h3><div id="tripRegionChart" class="bars"></div></article></div>
+    <div class="timeline" id="timeline" aria-live="polite"></div>
+    <article class="panel" id="myTripsPanel" hidden><h3>👤 我的已儲存行程</h3><div id="myTrips"></div></article>
+  </section>
+</main>
+
+<section id="adminView" class="section admin" hidden aria-labelledby="adminTitle">
+  <div class="admin-head">
+    <div><h2 id="adminTitle">🛠️ 後台管理儀表板</h2><p class="sub">示範後台：資料保存在此瀏覽器 localStorage（含種子示範資料），非正式多人伺服器後台。</p></div>
+    <div><button class="btn" id="backHome" type="button">← 回到前台</button> <button class="btn danger" id="adminLogout" type="button">登出</button></div>
+  </div>
+  <div class="kpis" id="adminKpis"></div>
+  <div class="chart-grid">
+    <article class="panel"><h3>用戶成長（依註冊月份）</h3><div id="growthChart" class="bars"></div></article>
+    <article class="panel"><h3>用戶偏好地區</h3><div id="userRegionChart" class="bars"></div></article>
+    <article class="panel wide"><h3>行程景點類別熱度</h3><div id="tripCategoryChart" class="bars"></div></article>
+  </div>
+  <article class="panel">
+    <h3>用戶資料管理</h3>
+    <form class="filters" id="adminFilterForm" aria-label="用戶篩選">
+      <label>搜尋用戶<input type="search" id="aSearch" placeholder="姓名或帳號"></label>
+      <label>角色<select id="aRole"><option value="">全部角色</option><option value="admin">管理員</option><option value="user">一般用戶</option></select></label>
+      <label>狀態<select id="aStatus"><option value="">全部狀態</option><option value="active">啟用</option><option value="disabled">停用</option></select></label>
+    </form>
+    <div class="table-wrap"><table id="userTable" aria-label="用戶資料表"></table></div>
+  </article>
+  <article class="panel" id="userTripPanel" hidden><h3 id="userTripTitle">用戶行程</h3><div id="userTripDetail"></div></article>
+  <article class="panel"><h3>活動紀錄</h3><ul class="activity" id="activityList"></ul></article>
+</section>
+
+<div class="modal" id="authModal" hidden role="dialog" aria-modal="true" aria-labelledby="authTitle">
+  <div class="modal-card">
+    <button class="close" id="closeAuth" aria-label="關閉">×</button>
+    <h2 id="authTitle">會員登入</h2>
+    <div class="tabs"><button id="tabLogin" class="tab active" type="button">登入</button><button id="tabRegister" class="tab" type="button">註冊</button></div>
+    <form id="authForm">
+      <label id="nameField" hidden>姓名<input id="authName" autocomplete="name" placeholder="例如：小明"></label>
+      <label>帳號（Email 或帳號名）<input id="authAccount" required autocomplete="username" placeholder="admin 或 you@example.com"></label>
+      <label>密碼<input id="authPassword" type="password" required autocomplete="current-password" placeholder="請輸入密碼"></label>
+      <p class="hint">示範管理員：<strong>admin / admin123</strong>（登入後可進入後台）。此為 GitHub Pages 靜態站前端示範，帳密與資料只存在你的瀏覽器 localStorage，請勿使用真實密碼；正式營運請接 Supabase / Firebase 等後端。</p>
+      <p class="error" id="authError" role="alert"></p>
+      <button class="btn primary full" type="submit" id="authSubmit">登入</button>
+    </form>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+<footer>
+  <p>島嶼漫遊 Taiwan Trip Planner — 台灣特色景點網路行銷與行程規劃示範網站。景點費用、評分與擁擠度為規劃估計，出發前請查官方資訊。</p>
+  <details><summary>圖片來源（真實照片，遠端引用）</summary><ul id="sourceList"></ul></details>
+</footer>
+<script src="app.js"></script>
+</body>
+</html>
