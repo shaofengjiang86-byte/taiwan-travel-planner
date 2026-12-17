@@ -106,7 +106,7 @@
 
 <section id="adminView" class="section admin" hidden aria-labelledby="adminTitle">
   <div class="admin-head">
-    <div><h2 id="adminTitle">🛠️ 後台管理儀表板</h2><p class="sub">示範後台：資料保存在此瀏覽器 localStorage（含種子示範資料），非正式多人伺服器後台。</p></div>
+    <div><h2 id="adminTitle">🛠️ 後台管理儀表板</h2><p class="sub" id="adminSub">示範後台：資料保存在此瀏覽器 localStorage（含種子示範資料），非正式多人伺服器後台。</p></div>
     <div><button class="btn" id="backHome" type="button">← 回到前台</button> <button class="btn danger" id="adminLogout" type="button">登出</button></div>
   </div>
   <div class="kpis" id="adminKpis"></div>
@@ -138,7 +138,7 @@
       <label id="nameField" hidden>姓名<input id="authName" autocomplete="name" placeholder="例如：小明"></label>
       <label>帳號（Email 或帳號名）<input id="authAccount" required autocomplete="username" placeholder="admin 或 you@example.com"></label>
       <label>密碼<input id="authPassword" type="password" required autocomplete="current-password" placeholder="請輸入密碼"></label>
-      <p class="hint">示範管理員：<strong>admin / admin123</strong>（登入後可進入後台）。此為 GitHub Pages 靜態站前端示範，帳密與資料只存在你的瀏覽器 localStorage，請勿使用真實密碼；正式營運請接 Supabase / Firebase 等後端。</p>
+      <p class="hint" id="authHint">示範管理員：<strong>admin / admin123</strong>（登入後可進入後台）。此為 GitHub Pages 靜態站前端示範，帳密與資料只存在你的瀏覽器 localStorage，請勿使用真實密碼；正式營運請接 Supabase / Firebase 等後端。</p>
       <p class="error" id="authError" role="alert"></p>
       <button class="btn primary full" type="submit" id="authSubmit">登入</button>
     </form>
@@ -151,6 +151,7 @@
   <p>Formosa GO 福爾摩沙GO v2 — 台灣特色景點網路行銷與智慧行程規劃示範網站。景點費用、評分與擁擠度為規劃估計，出發前請查官方資訊。</p>
   <details><summary>圖片來源（真實照片，遠端引用）</summary><ul id="sourceList"></ul></details>
 </footer>
+<script src="config.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

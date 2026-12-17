@@ -1,5 +1,5 @@
 "use strict";
-/* Formosa GO 福爾摩沙GO v2 — GitHub Pages 靜態示範站：收藏/比較/預算試算/智慧推薦/後台儀表板，資料存 localStorage。 */
+/* Formosa GO 福爾摩沙GO v2 — GitHub Pages + Supabase 正式後端（config.js 設定後啟用），未設定時為 localStorage 示範模式。 */
 const SPOTS=[
 {id:"taipei101",name:"台北101",region:"北部",city:"台北市",category:"城市地標",rating:4.8,hours:3,cost:900,budget:3,seasons:["四季"],transport:"捷運台北101/世貿站",popularity:98,crowd:"高",desc:"登上觀景台俯瞰台北盆地，夜景與跨年煙火是台灣最具代表性的城市名片。",tags:["夜景","地標","購物"],img:"https://thumb.wikimedia.org/wikipedia/commons/thumb/e/ea/Taipei_Skyline_2022.06.29.jpg/500px-Taipei_Skyline_2022.06.29.jpg",source:"https://www.pietratrip.com/destinations/taiwan/taipei/ou-dormir"},
 {id:"jiufen",name:"九份老街",region:"北部",city:"新北市",category:"老街文化",rating:4.7,hours:4,cost:700,budget:2,seasons:["秋","冬","四季"],transport:"台鐵瑞芳站轉公車",popularity:95,crowd:"高",desc:"紅燈籠、石階與茶樓交織的山城，傍晚亮燈後最有氛圍，芋圓與草仔粿必嚐。",tags:["茶樓","夜景","美食"],img:"https://outoftownblog.com/wp-content/uploads/2017/01/Jiufen-Old-Street-700x520.jpg",source:"https://outoftownblog.com/ultimate-list-of-the-best-hotels-in-taipei-taiwan/"},
@@ -31,14 +31,26 @@ const esc=s=>String(s??"").replace(/[&<>\"']/g,c=>({"&":"&amp;","<":"&lt;",">":"
 const money=n=>"NT$ "+Math.round(n).toLocaleString("zh-TW");
 let toastTimer;function toast(msg){const t=$("#toast");t.textContent=msg;t.hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.hidden=true,3400);}
 
-/* ---------- localStorage 資料層（v2 獨立資料） ---------- */
-const DB={users:"tw2_users",trips:"tw2_trips",activity:"tw2_activity",session:"tw2_session",favs:"tw2_favs"};
+/* ---------- 資料層：Supabase 正式後端（config.js 有設定時）／ localStorage 示範模式 ---------- */
+const CONFIG=window.FORMOSA_CONFIG||{};
+const BACKEND=!!(CONFIG.supabaseUrl&&CONFIG.supabaseAnonKey);
+const DB={users:"tw2_users",trips:"tw2_trips",activity:"tw2_activity",session:"tw2_session",favs:"tw2_favs",guestFavs:"tw2_guest_favs"};
 const load=(k,f)=>{try{return JSON.parse(localStorage.getItem(k))??f}catch{return f}};
 const save=(k,v)=>localStorage.setItem(k,JSON.stringify(v));
-function seed(){
-  if(load(DB.users,null))return;
+let cache={users:[],trips:[],activity:[],favs:{}};
+const getUsers=()=>cache.users,getTrips=()=>cache.trips,getActivity=()=>cache.activity;
+function persistDemo(){
+  if(BACKEND)return;
+  save(DB.users,cache.users);save(DB.trips,cache.trips);
+  save(DB.activity,cache.activity.slice(0,60));save(DB.favs,cache.favs);
+}
+function seedDemo(){
+  if(load(DB.users,null)){
+    cache={users:load(DB.users,[]),trips:load(DB.trips,[]),activity:load(DB.activity,[]),favs:load(DB.favs,{})};
+    return;
+  }
   const now=Date.now(),day=864e5;
-  const users=[
+  cache.users=[
     {account:"admin",password:"admin123",name:"網站管理員",role:"admin",status:"active",region:"北部",createdAt:now-150*day,demo:true},
     {account:"mei@example.com",password:"demo1234",name:"小美（示範）",role:"user",status:"active",region:"北部",createdAt:now-140*day,demo:true},
     {account:"jun@example.com",password:"demo1234",name:"阿俊（示範）",role:"user",status:"active",region:"中部",createdAt:now-105*day,demo:true},
@@ -46,26 +58,144 @@ function seed(){
     {account:"kai@example.com",password:"demo1234",name:"阿凱（示範）",role:"user",status:"disabled",region:"東部",createdAt:now-45*day,demo:true},
     {account:"yu@example.com",password:"demo1234",name:"小瑜（示範）",role:"user",status:"active",region:"離島",createdAt:now-18*day,demo:true},
     {account:"hao@example.com",password:"demo1234",name:"阿豪（示範）",role:"user",status:"active",region:"北部",createdAt:now-5*day,demo:true}];
-  const trips=[
+  cache.trips=[
     {id:"seed1",owner:"mei@example.com",title:"北台灣週末（示範）",days:2,plan:[["taipei101"],["jiufen","shifen"]],updatedAt:now-3*day},
     {id:"seed2",owner:"jun@example.com",title:"中部山水（示範）",days:2,plan:[["gaomei"],["sunmoon"]],updatedAt:now-9*day},
     {id:"seed3",owner:"ling@example.com",title:"南台灣美食（示範）",days:3,plan:[["anping","chihkan"],["pier2"],["kenting"]],updatedAt:now-15*day},
     {id:"seed4",owner:"yu@example.com",title:"離島跳島（示範）",days:3,plan:[["penghu"],["green"],[]],updatedAt:now-2*day}];
-  save(DB.users,users);save(DB.trips,trips);
-  save(DB.favs,{"mei@example.com":["jiufen","taipei101"],"jun@example.com":["sunmoon","gaomei"],"ling@example.com":["anping","kenting"],"yu@example.com":["green","penghu"],"hao@example.com":["jiufen"]});
-  save(DB.activity,[{at:now-2*day,text:"小瑜（示範）儲存了行程「離島跳島（示範）」"},{at:now-3*day,text:"小美（示範）儲存了行程「北台灣週末（示範）」"},{at:now-5*day,text:"阿豪（示範）完成註冊"}]);
+  cache.favs={"mei@example.com":["jiufen","taipei101"],"jun@example.com":["sunmoon","gaomei"],"ling@example.com":["anping","kenting"],"yu@example.com":["green","penghu"],"hao@example.com":["jiufen"]};
+  cache.activity=[{at:now-2*day,text:"小瑜（示範）儲存了行程「離島跳島（示範）」"},{at:now-3*day,text:"小美（示範）儲存了行程「北台灣週末（示範）」"},{at:now-5*day,text:"阿豪（示範）完成註冊"}];
+  persistDemo();
 }
-const getUsers=()=>load(DB.users,[]),getTrips=()=>load(DB.trips,[]),getActivity=()=>load(DB.activity,[]);
-function logActivity(text){const a=getActivity();a.unshift({at:Date.now(),text});save(DB.activity,a.slice(0,60));}
 let currentUser=null;
 let favs=new Set(), compare=new Set();
 const favOwner=()=>currentUser?currentUser.account:"guest";
-function loadFavs(){const map=load(DB.favs,{});favs=new Set(map[favOwner()]||[]);}
-function saveFavs(){const map=load(DB.favs,{});map[favOwner()]=[...favs];save(DB.favs,map);}
-function setSession(account){
+function loadFavs(){
+  if(BACKEND&&!currentUser){favs=new Set(load(DB.guestFavs,[]));return;}
+  favs=new Set(cache.favs[favOwner()]||[]);
+}
+function saveFavs(changedId,isOn){
+  if(BACKEND&&!currentUser){save(DB.guestFavs,[...favs]);return;}
+  cache.favs[favOwner()]=[...favs];
+  if(BACKEND){if(changedId)remoteFav(changedId,isOn).catch(e=>toast("收藏同步失敗："+e.message));}
+  else persistDemo();
+}
+function logActivity(text){
+  cache.activity.unshift({at:Date.now(),text});
+  cache.activity=cache.activity.slice(0,60);
+  if(BACKEND){
+    if(authUserId)sb("/rest/v1/activity",{method:"POST",body:JSON.stringify({user_id:authUserId,text})}).catch(()=>{});
+  }else persistDemo();
+}
+function setSession(account){ /* 示範模式專用 */
   if(account)localStorage.setItem(DB.session,account);else localStorage.removeItem(DB.session);
   currentUser=getUsers().find(u=>u.account===account)||null;
   loadFavs();renderAuthBar();renderMyTrips();applyFilters();
+}
+
+/* ---------- Supabase REST（Auth + PostgREST，RLS 保護資料） ---------- */
+let authToken=localStorage.getItem("tw2_token")||"",authUserId="";
+async function sb(path,opts){
+  opts=opts||{};
+  const headers=Object.assign({"apikey":CONFIG.supabaseAnonKey,"Content-Type":"application/json"},
+    authToken?{"Authorization":"Bearer "+authToken}:{},opts.headers||{});
+  const r=await fetch(String(CONFIG.supabaseUrl).replace(/\/$/,"")+path,
+    {method:opts.method||"GET",headers,body:opts.body});
+  const text=await r.text();let data=null;
+  try{data=text?JSON.parse(text):null}catch(e){}
+  if(!r.ok)throw new Error((data&&(data.message||data.msg||data.error_description||data.error))||("HTTP "+r.status));
+  return data;
+}
+async function loadRemote(){
+  const profiles=await sb("/rest/v1/profiles?select=*&order=created_at.asc");
+  cache.users=profiles.map(p=>({id:p.id,account:p.account,name:p.name,role:p.role,status:p.status,region:p.region,createdAt:Date.parse(p.created_at)}));
+  const byUuid={};cache.users.forEach(u=>byUuid[u.id]=u.account);
+  const trips=await sb("/rest/v1/trips?select=*&order=updated_at.desc");
+  cache.trips=trips.map(t=>({id:t.id,owner:byUuid[t.owner]||(currentUser?currentUser.account:""),title:t.title,days:t.days,plan:t.plan,updatedAt:Date.parse(t.updated_at)}));
+  const favRows=await sb("/rest/v1/favorites?select=*");
+  cache.favs={};
+  favRows.forEach(f=>{const acc=byUuid[f.user_id];if(acc){(cache.favs[acc]=cache.favs[acc]||[]).push(f.spot_id);}});
+  try{
+    const acts=await sb("/rest/v1/activity?select=*&order=created_at.desc&limit=60");
+    cache.activity=acts.map(a=>({at:Date.parse(a.created_at),text:a.text}));
+  }catch(e){cache.activity=[];}
+}
+async function finishBackendLogin(){
+  const me=await sb("/auth/v1/user");
+  authUserId=me.id;
+  await loadRemote();
+  currentUser=cache.users.find(u=>u.id===me.id)||null;
+  if(!currentUser){ /* 註冊觸發器未建立 profile 時自我修復 */
+    await sb("/rest/v1/profiles",{method:"POST",body:JSON.stringify({
+      id:me.id,account:me.email,
+      name:(me.user_metadata&&me.user_metadata.name)||String(me.email).split("@")[0]})});
+    await loadRemote();
+    currentUser=cache.users.find(u=>u.id===me.id)||null;
+  }
+  if(!currentUser)throw new Error("找不到用戶資料，請確認已在 Supabase 執行 supabase-schema.sql");
+  if(currentUser.status!=="active"){
+    await backendLogout();
+    throw new Error("此帳號已被停用，請聯絡管理員");
+  }
+  loadFavs();renderAuthBar();renderMyTrips();applyFilters();
+}
+async function initBackendSession(){
+  if(!authToken){loadFavs();renderAuthBar();applyFilters();return;}
+  try{await finishBackendLogin();}
+  catch(e){
+    console.warn("後端登入狀態失效",e);
+    authToken="";authUserId="";localStorage.removeItem("tw2_token");currentUser=null;
+    loadFavs();renderAuthBar();applyFilters();
+  }
+}
+async function backendAuth(mode,account,password,name){
+  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(account))throw new Error("正式後端模式請使用 Email 作為帳號");
+  if(mode==="register"){
+    const data=await sb("/auth/v1/signup",{method:"POST",
+      body:JSON.stringify({email:account,password,data:{name}})});
+    if(data&&data.access_token){
+      authToken=data.access_token;localStorage.setItem("tw2_token",authToken);
+      await finishBackendLogin();logActivity(name+" 完成註冊");
+      return "registered";
+    }
+    return "confirm-email";
+  }
+  const data=await sb("/auth/v1/token?grant_type=password",{method:"POST",
+    body:JSON.stringify({email:account,password})});
+  authToken=data.access_token;localStorage.setItem("tw2_token",authToken);
+  await finishBackendLogin();logActivity(currentUser.name+" 已登入");
+  return "logged-in";
+}
+async function backendLogout(){
+  try{if(authToken)await sb("/auth/v1/logout",{method:"POST"});}catch(e){}
+  authToken="";authUserId="";localStorage.removeItem("tw2_token");currentUser=null;
+  cache={users:[],trips:[],activity:[],favs:{}};
+  loadFavs();renderAuthBar();renderMyTrips();applyFilters();
+}
+async function remoteSaveTrip(t){
+  if(!BACKEND)return;
+  const rows=await sb("/rest/v1/trips",{method:"POST",headers:{"Prefer":"return=representation"},
+    body:JSON.stringify({owner:authUserId,title:t.title,days:t.days,plan:t.plan})});
+  if(rows&&rows[0])t.id=rows[0].id;
+}
+async function remoteDeleteTrip(id){
+  if(!BACKEND)return;
+  await sb("/rest/v1/trips?id=eq."+encodeURIComponent(id),{method:"DELETE"});
+}
+async function remoteFav(spotId,isOn){
+  if(isOn)await sb("/rest/v1/favorites",{method:"POST",
+    body:JSON.stringify({user_id:authUserId,spot_id:spotId})});
+  else await sb("/rest/v1/favorites?user_id=eq."+authUserId+"&spot_id=eq."+encodeURIComponent(spotId),
+    {method:"DELETE"});
+}
+async function remotePatchUser(u){
+  if(!BACKEND||!u.id)return;
+  await sb("/rest/v1/profiles?id=eq."+u.id,{method:"PATCH",
+    body:JSON.stringify({name:u.name,role:u.role,status:u.status,region:u.region})});
+}
+async function remoteDeleteUser(u){
+  if(!BACKEND||!u||!u.id)return;
+  await sb("/rest/v1/profiles?id=eq."+u.id,{method:"DELETE"});
 }
 
 /* ---------- 前台儀表板 ---------- */
@@ -156,7 +286,7 @@ function renderDashboard(){
     const id=b.dataset.fav;
     if(favs.has(id)){favs.delete(id);toast("已取消收藏「"+byId(id).name+"」");}
     else{favs.add(id);toast("已收藏「"+byId(id).name+"」❤️");}
-    saveFavs();applyFilters();
+    saveFavs(id,favs.has(id));applyFilters();
   });
   $$("[data-compare]").forEach(b=>b.onclick=()=>{
     const id=b.dataset.compare;
@@ -301,13 +431,14 @@ function initPlanner(){
     try{await navigator.clipboard.writeText(url);toast("分享連結已複製 🔗 對方開啟即可在網頁上看到行程");}
     catch{prompt("複製這個分享連結：",url);}
   };
-  $("#saveTrip").onclick=()=>{
+  $("#saveTrip").onclick=async()=>{
     if(!currentUser){toast("請先登入才能儲存行程");return openAuth("login");}
     if(!trip.plan.flat().length)return toast("請先加入至少一個景點");
-    const trips=getTrips();
-    trips.unshift({id:"t"+Date.now(),owner:currentUser.account,title:trip.title||"未命名行程",
-      days:trip.days,plan:trip.plan.map(d=>[...d]),updatedAt:Date.now()});
-    save(DB.trips,trips);logActivity(currentUser.name+" 儲存了行程「"+trip.title+"」");
+    const newTrip={id:"t"+Date.now(),owner:currentUser.account,title:trip.title||"未命名行程",
+      days:trip.days,plan:trip.plan.map(d=>[...d]),updatedAt:Date.now()};
+    getTrips().unshift(newTrip);
+    try{await remoteSaveTrip(newTrip);}catch(e){toast("後端儲存失敗："+e.message);}
+    persistDemo();logActivity(currentUser.name+" 儲存了行程「"+trip.title+"」");
     renderMyTrips();toast("行程已儲存 💾");
   };
 }
@@ -323,7 +454,10 @@ function renderMyTrips(){
     trip={title:t.title,days:t.days,plan:t.plan.map(d=>[...d])};
     $("#tripTitle").value=trip.title;$("#tripDays").value=String(trip.days);normalizeTrip();renderTrip();
     toast("已載入「"+t.title+"」");});
-  $$("[data-del]").forEach(b=>b.onclick=()=>{save(DB.trips,getTrips().filter(x=>x.id!==b.dataset.del));renderMyTrips();toast("已刪除行程");});
+  $$("[data-del]").forEach(b=>b.onclick=()=>{
+    cache.trips=cache.trips.filter(x=>x.id!==b.dataset.del);
+    remoteDeleteTrip(b.dataset.del).catch(e=>toast("後端刪除失敗："+e.message));
+    persistDemo();renderMyTrips();toast("已刪除行程");});
 }
 
 /* ---------- 登入 / 註冊 / 登出 ---------- */
@@ -353,6 +487,7 @@ function renderAuthBar(){
 }
 function logout(){
   if(currentUser)logActivity(currentUser.name+" 已登出");
+  if(BACKEND){backendLogout().then(()=>{showHome();toast("已登出");});return;}
   setSession(null);showHome();toast("已登出");
 }
 function initAuth(){
@@ -360,9 +495,27 @@ function initAuth(){
   $("#authModal").addEventListener("click",e=>{if(e.target.id==="authModal")e.target.hidden=true;});
   $("#tabLogin").onclick=()=>{authMode="login";syncAuthUI();};
   $("#tabRegister").onclick=()=>{authMode="register";syncAuthUI();};
-  $("#authForm").onsubmit=e=>{
+  $("#authForm").onsubmit=async e=>{
     e.preventDefault();
     const account=$("#authAccount").value.trim(),password=$("#authPassword").value,users=getUsers();
+    if(BACKEND){
+      const name=$("#authName").value.trim();
+      if(authMode==="register"&&!name)return $("#authError").textContent="請填寫姓名";
+      if(authMode==="register"&&password.length<6)return $("#authError").textContent="密碼至少 6 個字元";
+      $("#authSubmit").disabled=true;
+      try{
+        const r=await backendAuth(authMode,account,password,name);
+        if(r==="confirm-email"){
+          $("#authError").textContent="註冊成功！請到信箱點確認連結後，再回來登入。";
+          return;
+        }
+        $("#authModal").hidden=true;
+        toast(authMode==="register"?"註冊成功，歡迎 "+name+"！":"歡迎回來，"+currentUser.name+"！");
+        if(currentUser&&currentUser.role==="admin")showAdmin();
+      }catch(err){$("#authError").textContent=err.message;}
+      finally{$("#authSubmit").disabled=false;}
+      return;
+    }
     if(authMode==="register"){
       const name=$("#authName").value.trim();
       if(!name)return $("#authError").textContent="請填寫姓名";
@@ -370,7 +523,7 @@ function initAuth(){
       if(users.some(u=>u.account.toLowerCase()===account.toLowerCase()))
         return $("#authError").textContent="這個帳號已被註冊，請直接登入";
       users.push({account,password,name,role:"user",status:"active",region:"北部",createdAt:Date.now()});
-      save(DB.users,users);logActivity(name+" 完成註冊");
+      persistDemo();logActivity(name+" 完成註冊");
       $("#authModal").hidden=true;setSession(account);toast("註冊成功，歡迎 "+name+"！");
       return;
     }
@@ -391,7 +544,7 @@ function showAdmin(){
 }
 function showHome(){$("#adminView").hidden=true;$("#homeView").hidden=false;}
 function renderAdmin(){
-  const users=getUsers(),trips=getTrips(),favMap=load(DB.favs,{});
+  const users=getUsers(),trips=getTrips(),favMap=cache.favs;
   const favTotal=Object.values(favMap).reduce((a,v)=>a+(Array.isArray(v)?v.length:0),0);
   $("#adminKpis").innerHTML=[
     [users.length,"註冊用戶"],[users.filter(u=>u.status==="active").length,"啟用中用戶"],
@@ -418,8 +571,10 @@ function renderAdmin(){
       <td><select data-status="${esc(u.account)}" aria-label="編輯狀態"><option value="active" ${u.status==="active"?"selected":""}>啟用</option><option value="disabled" ${u.status==="disabled"?"selected":""}>停用</option></select></td>
       <td><button class="btn small" data-view="${esc(u.account)}" type="button">看行程</button>
       ${currentUser&&u.account!==currentUser.account?`<button class="btn small danger" data-deluser="${esc(u.account)}" type="button">刪除</button>`:""}</td></tr>`).join("")}</tbody>`;
-  const patch=(account,fn)=>{const us=getUsers(),u=us.find(x=>x.account===account);
-    if(u){fn(u);save(DB.users,us);renderAdmin();renderAuthBar();}};
+  const patch=(account,fn)=>{const u=getUsers().find(x=>x.account===account);
+    if(u){fn(u);persistDemo();
+      remotePatchUser(u).catch(e=>toast("後端更新失敗："+e.message));
+      renderAdmin();renderAuthBar();}};
   $$("[data-role]").forEach(sel=>sel.onchange=()=>{patch(sel.dataset.role,u=>u.role=sel.value);
     logActivity("管理員調整 "+sel.dataset.role+" 角色為 "+sel.value);toast("角色已更新");});
   $$("[data-status]").forEach(sel=>sel.onchange=()=>{patch(sel.dataset.status,u=>u.status=sel.value);
@@ -434,9 +589,12 @@ function renderAdmin(){
   });
   $$("[data-deluser]").forEach(b=>b.onclick=()=>{
     if(!confirm("確定刪除用戶 "+b.dataset.deluser+" 及其行程？"))return;
-    save(DB.users,getUsers().filter(u=>u.account!==b.dataset.deluser));
-    save(DB.trips,getTrips().filter(t=>t.owner!==b.dataset.deluser));
-    const map=load(DB.favs,{});delete map[b.dataset.deluser];save(DB.favs,map);
+    const target=getUsers().find(u=>u.account===b.dataset.deluser);
+    cache.users=cache.users.filter(u=>u.account!==b.dataset.deluser);
+    cache.trips=cache.trips.filter(t=>t.owner!==b.dataset.deluser);
+    delete cache.favs[b.dataset.deluser];
+    persistDemo();
+    remoteDeleteUser(target).catch(e=>toast("後端刪除失敗："+e.message));
     logActivity("管理員刪除用戶 "+b.dataset.deluser);renderAdmin();toast("用戶已刪除");
   });
   $("#activityList").innerHTML=getActivity().slice(0,20).map(a=>
@@ -451,14 +609,17 @@ function initAdmin(){
 }
 
 /* ---------- 初始化 ---------- */
-seed();
 initFilters();renderRoutes();initPlanner();initAuth();initAdmin();
+if(BACKEND){
+  $("#authHint").innerHTML="正式後端模式：請用 <strong>Email</strong> 註冊／登入，帳號、收藏與行程存於 Supabase 資料庫，所有裝置共用同一份資料。";
+  $("#adminSub").textContent="正式後端模式：資料來自 Supabase 資料庫，所有訪客共用；管理員可管理全部用戶與行程。";
+}
 $("#clearCompare").onclick=()=>{compare.clear();renderCompare();applyFilters();};
 $("#sourceList").innerHTML=SPOTS.map(s=>`<li>${esc(s.name)}：<a href="${s.source}" target="_blank" rel="noopener">${esc(s.source)}</a></li>`).join("");
 if(location.hash.startsWith("#trip=")){
   try{decodeTrip(location.hash.slice(6));$("#shareBanner").hidden=false;}
   catch(e){console.warn("分享連結解析失敗",e);}
 }
-loadFavs();
-setSession(localStorage.getItem(DB.session));
+if(BACKEND){loadFavs();renderAuthBar();applyFilters();initBackendSession();}
+else{seedDemo();setSession(localStorage.getItem(DB.session));}
 renderTrip();renderCompare();

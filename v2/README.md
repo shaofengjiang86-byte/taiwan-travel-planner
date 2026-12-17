@@ -24,8 +24,16 @@
 
 示範管理員：`admin` / `admin123`；示範用戶密碼：`demo1234`。
 
-## 重要限制
+## 正式後端（Supabase）
 
-GitHub Pages 為純靜態託管，沒有伺服器資料庫。本站帳號、收藏、行程與後台資料只存在各使用者瀏覽器的 `localStorage`（v2 使用獨立的 `tw2_*` 鍵，與第一版互不干擾），屬於前端示範系統；示範密碼為明文，請勿使用真實密碼。換裝置或瀏覽器看不到同一份資料，管理員看到的是該瀏覽器內的資料。正式營運、多人共用同一後台時，需另接 Supabase、Firebase 或其他後端。
+本站已完成 Supabase 後端整合（Auth + PostgreSQL + Row Level Security）：
+在 `config.js` 填入 Supabase Project URL 與 Publishable key 後，帳號、收藏、
+行程與後台資料改存於雲端資料庫，所有訪客與裝置共用同一份資料，
+管理員可管理全部真實用戶。資料表與權限 SQL 見 `supabase-schema.sql`，
+完整設定步驟見 `BACKEND-SETUP.md`。
+
+未填 `config.js` 時為 localStorage 示範模式（v2 使用獨立的 `tw2_*` 鍵，
+與第一版互不干擾）：資料只存在各使用者瀏覽器，示範密碼為明文，
+請勿使用真實密碼。
 
 景點圖片為遠端引用真實照片，長期可用性與授權取決於來源站；商業使用前請確認授權或改用自有照片。景點費用、評分與擁擠度為規劃估計值。
